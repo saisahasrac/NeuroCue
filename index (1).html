@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroCue — Depression Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    :root {
+      --bg:          #0b0f1a;
+      --surface:     #111827;
+      --card:        #151e2d;
+      --card-hover:  #1a2540;
+      --border:      rgba(99,179,255,0.12);
+      --border-md:   rgba(99,179,255,0.22);
+      --accent:      #4f9cf9;
+      --teal:        #2dd4bf;
+      --coral:       #f87171;
+      --amber:       #fbbf24;
+      --purple:      #a78bfa;
+      --text-1:      #e2e8f0;
+      --text-2:      #94a3b8;
+      --text-3:      #475569;
+      --font-d:      'DM Serif Display', Georgia, serif;
+      --font-b:      'DM Sans', system-ui, sans-serif;
+      --radius-sm:   8px;
+      --radius-md:   14px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+    }
+
+    body {
+      font-family: var(--font-b);
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated background grid ─────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(79,156,249,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79,156,249,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 5rem;
+    }
+
+    /* ── Hero ─────────────────────────────────────────────────────── */
+    .hero {
+      text-align: center;
+      padding: 3rem 0 3.5rem;
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .logo-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.75rem;
+      background: rgba(79,156,249,0.06);
+      animation: pulse-ring 3.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79,156,249,0.25); }
+      50%       { box-shadow: 0 0 0 12px rgba(79,156,249,0.0); }
+    }
+
+    .logo-ring svg { width: 30px; height: 30px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.85rem;
+      border-radius: 50px;
+      border: 1px solid var(--border-md);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      margin-bottom: 1.2rem;
+    }
+
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: blink 1.6s ease-in-out infinite;
+    }
+
+    .greeting {
+      font-family: var(--font-d);
+      font-size: clamp(2rem, 5.5vw, 3rem);
+      font-weight: 400;
+      line-height: 1.15;
+      color: var(--text-1);
+      margin-bottom: 1rem;
+    }
+
+    .greeting em { font-style: italic; color: var(--accent); }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--text-2);
+      max-width: 520px;
+      margin: 0 auto;
+      line-height: 1.7;
+      font-weight: 300;
+    }
+
+    /* ── Upload ───────────────────────────────────────────────────── */
+    #upload-section { animation: fadeUp 0.7s 0.15s ease both; }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 0 0 1.25rem;
+    }
+
+    @media (max-width: 540px) { .upload-grid { grid-template-columns: 1fr; } }
+
+    .upload-zone {
+      background: var(--card);
+      border: 1.5px dashed var(--border-md);
+      border-radius: var(--radius-lg);
+      padding: 2.25rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background: rgba(79,156,249,0.04);
+      transform: translateY(-2px);
+    }
+
+    .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(79,156,249,0.08);
+    }
+
+    .upload-zone.has-file {
+      border-style: solid;
+      border-color: var(--teal);
+      background: rgba(45,212,191,0.04);
+    }
+
+    .upload-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.1rem;
+    }
+
+    .text-icon  { background: rgba(167,139,250,0.12); }
+    .audio-icon { background: rgba(45,212,191,0.12); }
+
+    .zone-title { font-size: 1rem; font-weight: 500; margin-bottom: 0.3rem; }
+    .zone-sub   { font-size: 0.78rem; color: var(--text-3); margin-bottom: 1.1rem; }
+
+    .zone-btn {
+      display: inline-block;
+      padding: 0.45rem 1.1rem;
+      border-radius: 50px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border: 1px solid var(--border-md);
+      background: rgba(255,255,255,0.03);
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font-b);
+    }
+
+    .zone-btn:hover {
+      background: rgba(79,156,249,0.1);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .file-status {
+      display: none;
+      font-size: 0.78rem;
+      color: var(--teal);
+      margin-top: 0.75rem;
+      font-weight: 500;
+    }
+
+    .file-status.visible { display: block; }
+
+    input[type="file"] { display: none; }
+
+    /* ── Analyse button ───────────────────────────────────────────── */
+    .analyze-wrap { text-align: center; margin: 1.5rem 0 0; }
+
+    .analyze-btn {
+      background: linear-gradient(135deg, #4f9cf9 0%, #a78bfa 100%);
+      color: #fff;
+      border: none;
+      padding: 0.9rem 2.8rem;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 500;
+      font-family: var(--font-b);
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: all 0.25s ease;
+      opacity: 0.35;
+      pointer-events: none;
+      min-width: 160px;
+    }
+
+    .analyze-btn.ready {
+      opacity: 1;
+      pointer-events: auto;
+      box-shadow: 0 4px 28px rgba(79,156,249,0.3);
+    }
+
+    .analyze-btn.ready:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 36px rgba(79,156,249,0.4);
+    }
+
+    .analyze-btn.loading { opacity: 1; pointer-events: none; }
+
+    .spinner {
+      display: none;
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Pipeline ─────────────────────────────────────────────────── */
+    .pipeline-wrap {
+      display: none;
+      margin: 2.5rem 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .pipeline-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-3);
+      font-weight: 500;
+      margin-bottom: 1.4rem;
+    }
+
+    .pipeline-steps { display: flex; flex-direction: column; gap: 0.85rem; }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      font-size: 0.9rem;
+      color: var(--text-3);
+      transition: color 0.3s;
+    }
+
+    .step.active { color: var(--accent); }
+    .step.done   { color: var(--teal); }
+
+    .step-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--text-3);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+
+    .step.active .step-dot {
+      background: var(--accent);
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    .step.done .step-dot { background: var(--teal); }
+
+    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.25; } }
+
+    /* ── Results ──────────────────────────────────────────────────── */
+    .results-section {
+      display: none;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(18px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* Score card */
+    .score-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 2.25rem 2rem;
+      text-align: center;
+      margin-bottom: 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    }
+
+    .score-card.low::before      { background: var(--teal); }
+    .score-card.moderate::before { background: var(--amber); }
+    .score-card.high::before     { background: var(--coral); }
+
+    .score-label-sm {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-3);
+      font-weight: 500;
+      margin-bottom: 0.6rem;
+    }
+
+    .depression-level {
+      font-family: var(--font-d);
+      font-size: clamp(2.4rem, 7vw, 3.2rem);
+      font-weight: 400;
+      margin-bottom: 0.4rem;
+    }
+
+    .level-low      { color: var(--teal); }
+    .level-moderate { color: var(--amber); }
+    .level-high     { color: var(--coral); }
+
+    .level-desc { font-size: 0.88rem; color: var(--text-2); }
+
+    .conf-wrap {
+      max-width: 300px;
+      margin: 1.5rem auto 0;
+    }
+
+    .conf-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-3);
+      margin-bottom: 0.45rem;
+    }
+
+    .conf-track {
+      height: 7px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .fill-low      { background: var(--teal); }
+    .fill-moderate { background: var(--amber); }
+    .fill-high     { background: var(--coral); }
+
+    /* Section header */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-3);
+      font-weight: 500;
+      margin: 2rem 0 1rem;
+    }
+
+    .sec-head::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Model grid */
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .model-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .model-card:hover { background: var(--card-hover); transform: translateY(-1px); }
+
+    .model-name  { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); margin-bottom: 0.5rem; }
+    .model-score { font-size: 1.6rem; font-weight: 500; }
+    .model-desc  { font-size: 0.72rem; color: var(--text-3); margin-top: 0.25rem; }
+
+    /* Analysis card */
+    .analysis-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.6rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .card-head {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-3);
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    /* Trigger text */
+    .text-body {
+      font-size: 0.94rem;
+      line-height: 1.9;
+      color: var(--text-2);
+    }
+
+    .trigger {
+      display: inline;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 500;
+      cursor: default;
+      position: relative;
+    }
+
+    .trigger-high     { background: rgba(248,113,113,0.18); color: #fca5a5; }
+    .trigger-moderate { background: rgba(251,191,36,0.16);  color: #fcd34d; }
+    .trigger-low      { background: rgba(45,212,191,0.14);  color: #5eead4; }
+
+    .trigger-tooltip {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--border-md);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      color: var(--text-1);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+
+    .trigger:hover .trigger-tooltip { opacity: 1; }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.75rem;
+      color: var(--text-3);
+    }
+
+    .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+    /* Attention bars */
+    .att-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .att-word  { font-size: 0.83rem; color: var(--text-2); min-width: 130px; }
+    .att-track { flex: 1; height: 7px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; }
+    .att-fill  { height: 100%; border-radius: 4px; transition: width 1.1s cubic-bezier(0.4,0,0.2,1); }
+    .att-val   { font-size: 0.72rem; color: var(--text-3); min-width: 34px; text-align: right; }
+
+    /* Audio bars */
+    .audio-viz {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 64px;
+      padding: 4px 0;
+    }
+
+    .audio-bar { flex: 1; border-radius: 2px; }
+
+    .prosodic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.1rem;
+    }
+
+    .prosodic-item .p-label { font-size: 0.7rem; color: var(--text-3); margin-bottom: 0.25rem; }
+    .prosodic-item .p-val   { font-size: 1.15rem; font-weight: 500; }
+
+    /* Clinics */
+    .clinic-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.3rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .clinic-card:hover { background: var(--card-hover); transform: translateX(3px); }
+
+    .clinic-icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: rgba(79,156,249,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .clinic-name { font-size: 0.93rem; font-weight: 500; margin-bottom: 0.2rem; }
+    .clinic-info { font-size: 0.77rem; color: var(--text-3); }
+    .clinic-dist { font-size: 0.77rem; color: var(--accent); margin-top: 0.2rem; }
+
+    /* Crisis banner */
+    .crisis-card {
+      background: rgba(248,113,113,0.06);
+      border: 1px solid rgba(248,113,113,0.2);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.3rem;
+      margin-top: 0.5rem;
+    }
+
+    .crisis-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--coral);
+      margin-bottom: 0.5rem;
+    }
+
+    .crisis-numbers { font-size: 0.84rem; color: var(--text-2); line-height: 1.8; }
+    .crisis-numbers strong { color: var(--text-1); }
+
+    /* Disclaimer */
+    .disclaimer {
+      font-size: 0.72rem;
+      color: var(--text-3);
+      text-align: center;
+      line-height: 1.7;
+      padding: 1.1rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-top: 1.5rem;
+    }
+
+    /* Reset */
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border-md);
+      color: var(--text-3);
+      padding: 0.65rem 1.75rem;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: var(--font-b);
+      transition: all 0.2s;
+      display: block;
+      margin: 2rem auto 0;
+    }
+
+    .reset-btn:hover { border-color: var(--text-2); color: var(--text-1); }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Hero ──────────────────────────────────────────────────────── -->
+  <div class="hero">
+    <div class="logo-ring">
+      <svg viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="15" cy="15" r="11" stroke="#4f9cf9" stroke-width="1.4"/>
+        <path d="M8 15 Q11 7 15 15 Q19 23 22 15" stroke="#4f9cf9" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="15" cy="15" r="2.5" fill="#4f9cf9" opacity="0.55"/>
+      </svg>
+    </div>
+    <div class="badge"><span class="badge-dot"></span>BiLSTM · 1D-CNN · Multimodal Fusion</div>
+    <h1 class="greeting">Hello, welcome to <em>NeuroCue</em></h1>
+    <p class="subtitle">Upload a text transcript, an audio recording, or both to receive an AI-powered depression severity assessment with attention-based trigger highlighting.</p>
+  </div>
+
+  <!-- ── Upload ─────────────────────────────────────────────────────── -->
+  <div id="upload-section">
+    <div class="upload-grid">
+
+      <!-- Text -->
+      <div class="upload-zone" id="text-zone"
+           onclick="document.getElementById('text-input').click()"
+           ondragover="dragOver(event,'text-zone')"
+           ondragleave="dragLeave('text-zone')"
+           ondrop="dropFile(event,'text')">
+        <input type="file" id="text-input" accept=".txt,.pdf,.docx" onchange="handleFile('text',this)">
+        <div class="upload-icon text-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" stroke="#a78bfa" stroke-width="1.4"/>
+            <line x1="7.5" y1="8" x2="16.5" y2="8" stroke="#a78bfa" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="7.5" y1="11.5" x2="16.5" y2="11.5" stroke="#a78bfa" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="7.5" y1="15" x2="13" y2="15" stroke="#a78bfa" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="zone-title">Text file</div>
+        <div class="zone-sub">.txt · .pdf · .docx</div>
+        <button class="zone-btn" onclick.stop>Choose file</button>
+        <div class="file-status" id="text-status"></div>
+      </div>
+
+      <!-- Audio -->
+      <div class="upload-zone" id="audio-zone"
+           onclick="document.getElementById('audio-input').click()"
+           ondragover="dragOver(event,'audio-zone')"
+           ondragleave="dragLeave('audio-zone')"
+           ondrop="dropFile(event,'audio')">
+        <input type="file" id="audio-input" accept=".mp3,.wav,.m4a,.ogg,.flac" onchange="handleFile('audio',this)">
+        <div class="upload-icon audio-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="#2dd4bf" stroke-width="1.4"/>
+            <path d="M9.5 9.5C9.5 8.7 10.4 8 11.5 8v8c-1.1 0-2-.8-2-1.5V9.5Z" fill="#2dd4bf" opacity="0.75"/>
+            <path d="M14 10C15.1 10.6 15.8 11.3 15.8 12s-.7 1.4-1.8 2" stroke="#2dd4bf" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M14 7.5C16.5 8.5 18 10.1 18 12s-1.5 3.5-4 4.5" stroke="#2dd4bf" stroke-width="1.2" stroke-linecap="round" opacity="0.45"/>
+          </svg>
+        </div>
+        <div class="zone-title">Audio file</div>
+        <div class="zone-sub">.mp3 · .wav · .m4a</div>
+        <button class="zone-btn">Choose file</button>
+        <div class="file-status" id="audio-status"></div>
+      </div>
+    </div>
+
+    <div class="analyze-wrap">
+      <button class="analyze-btn" id="analyze-btn" onclick="startAnalysis()">
+        <span id="btn-text">Analyse</span>
+        <div class="spinner" id="btn-spinner"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Pipeline ───────────────────────────────────────────────────── -->
+  <div class="pipeline-wrap" id="pipeline-wrap">
+    <div class="pipeline-title">Processing pipeline</div>
+    <div class="pipeline-steps" id="pipeline-steps">
+      <div class="step" id="s0"><div class="step-dot"></div>Preprocessing &amp; tokenisation</div>
+      <div class="step" id="s1"><div class="step-dot"></div>BiLSTM — sequence-level modelling</div>
+      <div class="step" id="s2"><div class="step-dot"></div>1D-CNN — local pattern extraction</div>
+      <div class="step" id="s3"><div class="step-dot"></div>Attention layer — trigger scoring</div>
+      <div class="step" id="s4"><div class="step-dot"></div>Multimodal fusion &amp; final classification</div>
+    </div>
+  </div>
+
+  <!-- ── Results ────────────────────────────────────────────────────── -->
+  <div class="results-section" id="results-section"></div>
+
+</div><!-- /.app -->
+
+<script>
+/* ─────────────────────────────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────────────────────────────── */
+const uploads = { text: null, audio: null };
+let currentLevel = '';
+
+/* ─────────────────────────────────────────────────────────────────────
+   DRAG & DROP
+───────────────────────────────────────────────────────────────────── */
+function dragOver(e, zoneId) {
+  e.preventDefault();
+  document.getElementById(zoneId).classList.add('drag-over');
+}
+
+function dragLeave(zoneId) {
+  document.getElementById(zoneId).classList.remove('drag-over');
+}
+
+function dropFile(e, type) {
+  e.preventDefault();
+  const zoneId = type + '-zone';
+  document.getElementById(zoneId).classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  setFile(type, file);
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   FILE HANDLING
+───────────────────────────────────────────────────────────────────── */
+function handleFile(type, input) {
+  const file = input.files[0];
+  if (!file) return;
+  setFile(type, file);
+}
+
+function setFile(type, file) {
+  uploads[type] = file;
+  document.getElementById(type + '-zone').classList.add('has-file');
+  const statusEl = document.getElementById(type + '-status');
+  statusEl.textContent = '✓ ' + file.name;
+  statusEl.classList.add('visible');
+  checkReady();
+}
+
+function checkReady() {
+  const btn = document.getElementById('analyze-btn');
+  if (uploads.text || uploads.audio) btn.classList.add('ready');
+  else btn.classList.remove('ready');
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   PIPELINE ANIMATION
+───────────────────────────────────────────────────────────────────── */
+function startAnalysis() {
+  const btn = document.getElementById('analyze-btn');
+  document.getElementById('btn-text').style.display  = 'none';
+  document.getElementById('btn-spinner').style.display = 'block';
+  btn.classList.remove('ready');
+  btn.classList.add('loading');
+
+  document.getElementById('pipeline-wrap').style.display = 'block';
+
+  const steps = ['s0','s1','s2','s3','s4'];
+  let i = 0;
+
+  function nextStep() {
+    if (i > 0) document.getElementById(steps[i-1]).className = 'step done';
+    if (i < steps.length) {
+      document.getElementById(steps[i]).className = 'step active';
+      i++;
+      setTimeout(nextStep, 950);
+    } else {
+      setTimeout(showResults, 450);
+    }
+  }
+  nextStep();
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   DATA SETS (demo — replace with real API response)
+───────────────────────────────────────────────────────────────────── */
+const DATA = {
+  low: {
+    level: 'low',
+    label: 'Low',
+    desc: 'Minimal indicators detected. Routine monitoring recommended.',
+    confidence: 78,
+    bilstm: 21,
+    cnn: 19,
+    acoustic: 22,
+    fusion: 78,
+    text: `I've been having some <span class="trigger trigger-low" style="position:relative">off days<span class="trigger-tooltip">Attention: 0.29</span></span> recently. Work has been <span class="trigger trigger-low" style="position:relative">stressful<span class="trigger-tooltip">Attention: 0.35</span></span> and I've felt a bit <span class="trigger trigger-low" style="position:relative">low on energy<span class="trigger-tooltip">Attention: 0.41</span></span>. Generally I'm managing well and still enjoying time with friends. Some days are harder than others but nothing feels unmanageable.`,
+    attention: [
+      { word: 'low on energy', score: 0.41, col: '#2dd4bf' },
+      { word: 'stressful',     score: 0.35, col: '#2dd4bf' },
+      { word: 'off days',      score: 0.29, col: '#2dd4bf' },
+    ],
+    prosodic: { pitch: '172 Hz', rate: '134 wpm', silence: '11%', mfcc: '0.27' },
+    barColor: '#2dd4bf',
+  },
+  moderate: {
+    level: 'moderate',
+    label: 'Moderate',
+    desc: 'Several indicators present. Consultation with a professional is advised.',
+    confidence: 84,
+    bilstm: 58,
+    cnn: 61,
+    acoustic: 56,
+    fusion: 84,
+    text: `Lately I've been feeling quite <span class="trigger trigger-moderate" style="position:relative">tired<span class="trigger-tooltip">Attention: 0.61</span></span> and a bit <span class="trigger trigger-moderate" style="position:relative">disconnected<span class="trigger-tooltip">Attention: 0.72</span></span> from things I used to enjoy. There are days when getting out of bed feels <span class="trigger trigger-moderate" style="position:relative">difficult<span class="trigger-tooltip">Attention: 0.68</span></span>. I still manage but things feel <span class="trigger trigger-low" style="position:relative">less colourful<span class="trigger-tooltip">Attention: 0.43</span></span> than before. I sometimes feel <span class="trigger trigger-moderate" style="position:relative">alone<span class="trigger-tooltip">Attention: 0.57</span></span> even when I'm around people.`,
+    attention: [
+      { word: 'disconnected',  score: 0.72, col: '#fbbf24' },
+      { word: 'difficult',     score: 0.68, col: '#fbbf24' },
+      { word: 'tired',         score: 0.61, col: '#fbbf24' },
+      { word: 'alone',         score: 0.57, col: '#fbbf24' },
+      { word: 'less colourful',score: 0.43, col: '#2dd4bf' },
+    ],
+    prosodic: { pitch: '148 Hz', rate: '112 wpm', silence: '22%', mfcc: '0.61' },
+    barColor: '#fbbf24',
+  },
+  high: {
+    level: 'high',
+    label: 'High',
+    desc: 'Strong indicators detected. Please seek professional help immediately.',
+    confidence: 91,
+    bilstm: 83,
+    cnn: 87,
+    acoustic: 81,
+    fusion: 91,
+    text: `I feel completely <span class="trigger trigger-high" style="position:relative">hopeless<span class="trigger-tooltip">Attention: 0.94</span></span> about everything. Nothing brings me any <span class="trigger trigger-high" style="position:relative">joy<span class="trigger-tooltip">Attention: 0.78</span></span> anymore. I've been <span class="trigger trigger-high" style="position:relative">unable to sleep<span class="trigger-tooltip">Attention: 0.88</span></span> and I can't stop feeling <span class="trigger trigger-high" style="position:relative">worthless<span class="trigger-tooltip">Attention: 0.91</span></span>. Even simple tasks feel <span class="trigger trigger-moderate" style="position:relative">overwhelming<span class="trigger-tooltip">Attention: 0.69</span></span>. I don't see the point of <span class="trigger trigger-high" style="position:relative">trying anymore<span class="trigger-tooltip">Attention: 0.82</span></span>. My energy is completely <span class="trigger trigger-moderate" style="position:relative">drained<span class="trigger-tooltip">Attention: 0.65</span></span> and I feel <span class="trigger trigger-high" style="position:relative">empty inside<span class="trigger-tooltip">Attention: 0.85</span></span>.`,
+    attention: [
+      { word: 'hopeless',     score: 0.94, col: '#f87171' },
+      { word: 'worthless',    score: 0.91, col: '#f87171' },
+      { word: 'unable to sleep', score: 0.88, col: '#f87171' },
+      { word: 'empty inside', score: 0.85, col: '#f87171' },
+      { word: 'trying anymore',score: 0.82, col: '#f87171' },
+      { word: 'drained',      score: 0.65, col: '#fbbf24' },
+    ],
+    prosodic: { pitch: '112 Hz', rate: '88 wpm', silence: '38%', mfcc: '0.83' },
+    barColor: '#f87171',
+  }
+};
+
+const CLINICS = [
+  { name: 'NIMHANS Hyderabad Outreach', info: 'Mental Health Clinic · Banjara Hills', dist: '2.1 km', icon: '🏥' },
+  { name: 'Vandrevala Foundation',       info: '24/7 Walk-in & Helpline · Secunderabad', dist: '4.6 km', icon: '🧠' },
+  { name: 'Mind Healthcare Centre',      info: 'Psychiatry & Counselling · Madhapur',  dist: '3.8 km', icon: '🏥' },
+];
+
+/* ─────────────────────────────────────────────────────────────────────
+   RENDER RESULTS
+   Replace `level` assignment with real API response in production.
+   Expected API response shape:
+   {
+     level: 'low' | 'moderate' | 'high',
+     confidence: Number (0-100),
+     bilstm_score: Number (0-100),
+     cnn_score: Number (0-100),
+     acoustic_score: Number (0-100),
+     triggers: [{ word: String, weight: Number, severity: 'high'|'moderate'|'low' }],
+     attention: [{ word: String, score: Number }],
+     prosodic: { pitch: String, rate: String, silence: String, mfcc: String }
+   }
+───────────────────────────────────────────────────────────────────── */
+function showResults() {
+  document.getElementById('pipeline-wrap').style.display = 'none';
+  document.getElementById('upload-section').style.display = 'none';
+
+  /* ── In production, replace this with your real API call:
+     const resp = await fetch('/api/analyse', { method: 'POST', body: formData });
+     const d = await resp.json();
+     currentLevel = d.level;
+  ────────────────────────────────────────────────────────── */
+  const levels = ['low','moderate','high'];
+  currentLevel = levels[Math.floor(Math.random() * levels.length)];
+  const d = DATA[currentLevel];
+
+  let html = '';
+
+  /* Score card */
+  html += `
+  <div class="score-card ${d.level}">
+    <div class="score-label-sm">Depression severity</div>
+    <div class="depression-level level-${d.level}">${d.label}</div>
+    <div class="level-desc">${d.desc}</div>
+    <div class="conf-wrap">
+      <div class="conf-row"><span>Confidence score</span><span>${d.confidence}%</span></div>
+      <div class="conf-track">
+        <div class="conf-fill fill-${d.level}" id="conf-bar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>`;
+
+  /* Model breakdown */
+  html += `<div class="sec-head">Model breakdown</div>
+  <div class="model-grid">
+    <div class="model-card">
+      <div class="model-name">BiLSTM</div>
+      <div class="model-score">${d.bilstm}%</div>
+      <div class="model-desc">Sequence-level sentiment</div>
+    </div>
+    <div class="model-card">
+      <div class="model-name">1D-CNN</div>
+      <div class="model-score">${d.cnn}%</div>
+      <div class="model-desc">Local pattern detection</div>
+    </div>`;
+
+  if (uploads.audio) {
+    html += `
+    <div class="model-card">
+      <div class="model-name">Acoustic</div>
+      <div class="model-score">${d.acoustic}%</div>
+      <div class="model-desc">Prosodic features (MFCC)</div>
+    </div>`;
+  }
+
+  html += `
+    <div class="model-card">
+      <div class="model-name">Fusion</div>
+      <div class="model-score">${d.fusion}%</div>
+      <div class="model-desc">Late-fusion weighted avg</div>
+    </div>
+  </div>`;
+
+  /* Text analysis */
+  if (uploads.text) {
+    html += `<div class="sec-head">Text analysis — trigger highlights</div>
+    <div class="analysis-card">
+      <div class="card-head">Transcript — hover triggers for attention scores</div>
+      <div class="text-body">${d.text}</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(248,113,113,0.7)"></div>High-weight trigger</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(251,191,36,0.65)"></div>Moderate trigger</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(45,212,191,0.55)"></div>Low-weight trigger</div>
+      </div>
+    </div>
+
+    <div class="analysis-card">
+      <div class="card-head">Attention layer weights</div>`;
+
+    d.attention.forEach(a => {
+      const pct = Math.round(a.score * 100);
+      html += `
+      <div class="att-row">
+        <div class="att-word">${a.word}</div>
+        <div class="att-track"><div class="att-fill" data-w="${pct}" style="width:0%;background:${a.col}"></div></div>
+        <div class="att-val">${a.score.toFixed(2)}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  /* Audio analysis */
+  if (uploads.audio) {
+    html += `<div class="sec-head">Audio analysis — prosodic features</div>
+    <div class="analysis-card">
+      <div class="card-head">Normalised pitch / energy waveform</div>
+      <div class="audio-viz" id="audio-viz"></div>
+      <div class="prosodic-grid">
+        <div class="prosodic-item"><div class="p-label">Avg pitch</div><div class="p-val">${d.prosodic.pitch}</div></div>
+        <div class="prosodic-item"><div class="p-label">Speech rate</div><div class="p-val">${d.prosodic.rate}</div></div>
+        <div class="prosodic-item"><div class="p-label">Silence ratio</div><div class="p-val">${d.prosodic.silence}</div></div>
+        <div class="prosodic-item"><div class="p-label">MFCC similarity</div><div class="p-val">${d.prosodic.mfcc}</div></div>
+      </div>
+    </div>`;
+  }
+
+  /* Clinics */
+  if (d.level === 'moderate' || d.level === 'high') {
+    html += `<div class="sec-head">Nearby mental health clinics</div>
+    <p style="font-size:0.83rem;color:var(--text-2);margin-bottom:1rem">Based on your location — Hyderabad, Telangana</p>`;
+
+    CLINICS.forEach(c => {
+      html += `
+      <div class="clinic-card">
+        <div class="clinic-icon">${c.icon}</div>
+        <div>
+          <div class="clinic-name">${c.name}</div>
+          <div class="clinic-info">${c.info}</div>
+          <div class="clinic-dist">${c.dist} away</div>
+        </div>
+      </div>`;
+    });
+
+    html += `
+    <div class="crisis-card">
+      <div class="crisis-head">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="7" stroke="#f87171" stroke-width="1.2"/>
+          <line x1="8" y1="4.5" x2="8" y2="9" stroke="#f87171" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="8" cy="11.5" r="0.9" fill="#f87171"/>
+        </svg>
+        Crisis helplines — available 24/7
+      </div>
+      <div class="crisis-numbers">
+        iCall &nbsp;<strong>9152987821</strong> &nbsp;·&nbsp;
+        Vandrevala Foundation &nbsp;<strong>1860-2662-345</strong> &nbsp;·&nbsp;
+        NIMHANS &nbsp;<strong>080-46110007</strong>
+      </div>
+    </div>`;
+  }
+
+  /* Disclaimer */
+  html += `
+  <div class="disclaimer">
+    This is a research prototype for academic purposes. NeuroCue does not provide clinical diagnosis.
+    Always consult a qualified mental health professional for evaluation and treatment.
+  </div>
+  <button class="reset-btn" onclick="resetApp()">← Analyse another file</button>`;
+
+  const el = document.getElementById('results-section');
+  el.innerHTML = html;
+  el.style.display = 'block';
+
+  /* Animate bars after render */
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      const confBar = document.getElementById('conf-bar');
+      if (confBar) confBar.style.width = d.confidence + '%';
+
+      document.querySelectorAll('.att-fill').forEach(bar => {
+        bar.style.width = bar.dataset.w + '%';
+      });
+    }, 120);
+  });
+
+  /* Build audio waveform */
+  if (uploads.audio) {
+    const viz = document.getElementById('audio-viz');
+    if (viz) {
+      for (let i = 0; i < 64; i++) {
+        const h = Math.max(10, Math.floor(Math.random() * 56));
+        const bar = document.createElement('div');
+        bar.className = 'audio-bar';
+        bar.style.height = h + 'px';
+        bar.style.background = d.barColor;
+        bar.style.opacity = 0.35 + (h / 56) * 0.65;
+        viz.appendChild(bar);
+      }
+    }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   RESET
+───────────────────────────────────────────────────────────────────── */
+function resetApp() {
+  uploads.text = null;
+  uploads.audio = null;
+  currentLevel = '';
+
+  ['text','audio'].forEach(type => {
+    document.getElementById(type + '-zone').classList.remove('has-file');
+    const st = document.getElementById(type + '-status');
+    st.textContent = '';
+    st.classList.remove('visible');
+    document.getElementById(type + '-input').value = '';
+  });
+
+  const btn = document.getElementById('analyze-btn');
+  btn.classList.remove('ready','loading');
+  document.getElementById('btn-text').style.display  = 'inline';
+  document.getElementById('btn-spinner').style.display = 'none';
+
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('results-section').innerHTML = '';
+  document.getElementById('upload-section').style.display = 'block';
+  document.getElementById('pipeline-wrap').style.display = 'none';
+}
+</script>
+</body>
+</html>
